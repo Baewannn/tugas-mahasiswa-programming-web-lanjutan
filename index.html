@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Task Manager</title>
+  <script src="https://unpkg.com/vue@3"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI';
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      width: 400px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    h2 {
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .add {
+      background: #667eea;
+      color: white;
+    }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      background: #f5f5f5;
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: gray;
+    }
+
+    .btn-done {
+      background: #2ecc71;
+      color: white;
+    }
+
+    .btn-del {
+      background: #e74c3c;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app" class="card">
+  <h2>✨ Task Manager</h2>
+
+  <div class="input-group">
+    <input v-model="newTask" placeholder="Tambah task...">
+    <button class="add" @click="addTask">+</button>
+  </div>
+
+  <ul>
+    <li v-for="task in tasks" :key="task.id">
+      <span :class="{done: task.completed}">
+        {{ task.title }}
+      </span>
+
+      <div>
+        <button class="btn-done" @click="toggleTask(task.id)">✔</button>
+        <button class="btn-del" @click="deleteTask(task.id)">✖</button>
+      </div>
+    </li>
+  </ul>
+
+  <p v-if="tasks.length === 0" style="text-align:center;color:gray;">
+    Belum ada task
+  </p>
+</div>
+
+<script>
+const { createApp } = Vue;
+
+createApp({
+  data() {
+    return {
+      tasks: [],
+      newTask: ''
+    }
+  },
+
+  methods: {
+    async fetchTasks() {
+      const res = await fetch('/tasks');
+      this.tasks = await res.json();
+    },
+
+    async addTask() {
+      if (!this.newTask) return;
+
+      await fetch('/tasks', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ title: this.newTask })
+      });
+
+      this.newTask = '';
+      this.fetchTasks();
+    },
+
+    async deleteTask(id) {
+      await fetch(`/tasks/${id}`, { method: 'DELETE' });
+      this.fetchTasks();
+    },
+
+    async toggleTask(id) {
+      await fetch(`/tasks/${id}`, { method: 'PUT' });
+      this.fetchTasks();
+    }
+  },
+
+  mounted() {
+    this.fetchTasks();
+  }
+}).mount('#app');
+</script>
+
+</body>
+</html>
